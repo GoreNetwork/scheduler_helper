@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="/static/style.css" rel="stylesheet">
+  <style>
+    /* optional tiny styles for header links */
+    th a { color: inherit; text-decoration: none; }
+    th a:hover { text-decoration: underline; }
+    th .arrow { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>{{ title }}</h1>
+    <div class="sub">Showing data from: <span class="file" title="{{ source_path }}">{{ source_name }}</span> ({{ record_count }} people)</div>
+
+    <form id="filters" class="card" method="get" action="/">
+      <div class="grid">
+        <div>
+          <label for="start">Start time</label>
+          <input type="time" id="start" name="start" value="{{ start or '' }}">
+        </div>
+        <div>
+          <label for="end">End time</label>
+          <input type="time" id="end" name="end" value="{{ end or '' }}">
+        </div>
+        <div>
+          <label>Positions</label>
+          {% if positions %}
+            <div class="roles">
+            {% for p in positions %}
+              <label class="pill">
+                <input type="checkbox" name="position" value="{{ p }}" {% if p in selected_positions %}checked{% endif %}>
+                <span>{{ p }}</span>
+              </label>
+            {% endfor %}
+            </div>
+          {% else %}
+            <div class="meta">No positions found in data.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="height:10px"></div>
+      <div>
+        <label>Roles</label>
+        {% if roles %}
+          <div class="roles">
+            {% for r in roles %}
+            <label class="pill">
+              <input type="checkbox" name="role" value="{{ r }}" {% if r in selected_roles %}checked{% endif %}>
+              <span>{{ r }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="meta">No role columns found (only base fields present)</div>
+        {% endif %}
+      </div>
+
+      <!-- Persist current sort/order in hidden inputs so form submit keeps them -->
+      <input type="hidden" name="sort" id="sortInput" value="{{ sort or 'time' }}">
+      <input type="hidden" name="order" id="orderInput" value="{{ order or 'asc' }}">
+
+      <div class="actions">
+        <button type="submit">Apply filters</button>
+        <a class="btn" href="/">Clear</a>
+      </div>
+    </form>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40%">
+              <a href="#" class="sort-link" data-sort="name">
+                Name
+                {% if sort=='name' %}<span class="arrow">{{ '↑' if order=='asc' else '↓' }}</span>{% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="#" class="sort-link" data-sort="time">
+                Time
+                {% if sort=='time' %}<span class="arrow">{{ '↑' if order=='asc' else '↓' }}</span>{% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="#" class="sort-link" data-sort="position">
+                Position
+                {% if sort=='position' %}<span class="arrow">{{ '↑' if order=='asc' else '↓' }}</span>{% endif %}
+              </a>
+            </th>
+            <th>
+              <a href="#" class="sort-link" data-sort="roles">
+                Roles
+                {% if sort=='roles' %}<span class="arrow">{{ '↑' if order=='asc' else '↓' }}</span>{% endif %}
+              </a>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in people %}
+          <tr>
+            <td class="name">{{ p.name }}</td>
+            <td>{{ p.start_time }}&nbsp;–&nbsp;{{ p.end_time }}</td>
+            <td>{{ p.position or '' }}</td>
+            <td>
+              {% for t in p.true_roles %}
+                <span class="tag">{{ t }}</span>
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+          {% if not people %}
+          <tr><td colspan="4" class="meta">No matches for current filters.</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Preserve filters and toggle sort/order via the hidden inputs, then submit.
+    document.querySelectorAll('.sort-link').forEach(function(el) {
+      el.addEventListener('click', function(ev) {
+        ev.preventDefault();
+        const sortField = el.getAttribute('data-sort');
+        const sortInput = document.getElementById('sortInput');
+        const orderInput = document.getElementById('orderInput');
+
+        if (sortInput.value === sortField) {
+          // toggle order
+          orderInput.value = (orderInput.value === 'asc') ? 'desc' : 'asc';
+        } else {
+          sortInput.value = sortField;
+          orderInput.value = 'asc';
+        }
+        document.getElementById('filters').submit();
+      });
+    });
+  </script>
+</body>
+</html>
